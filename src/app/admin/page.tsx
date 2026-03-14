@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { db } from "@/lib/firebase";
 import { collection, query, orderBy, onSnapshot, updateDoc, doc, deleteDoc } from "firebase/firestore";
 import { format } from "date-fns";
@@ -21,7 +21,7 @@ import {
   DropdownMenuItem, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Calendar, Mail, Phone, Trash2, CheckCircle, Clock, XCircle } from "lucide-react";
+import { MoreHorizontal, Calendar, Mail, Phone, Trash2, CheckCircle, Clock, XCircle, Bell } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface Appointment {
@@ -41,6 +41,7 @@ export default function AdminDashboard() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  const prevAppointmentsLength = useRef<number>(0);
 
   useEffect(() => {
     const q = query(collection(db, "appointments"), orderBy("createdAt", "desc"));
@@ -50,12 +51,23 @@ export default function AdminDashboard() {
       querySnapshot.forEach((doc) => {
         appointmentsData.push({ id: doc.id, ...doc.data() } as Appointment);
       });
+
+      // Notification logic: If we have more appointments than before and it's not the first load
+      if (!isLoading && appointmentsData.length > prevAppointmentsLength.current) {
+        toast({
+          title: "New Appointment Request",
+          description: "A new patient has just submitted a request.",
+          variant: "default",
+        });
+      }
+
+      prevAppointmentsLength.current = appointmentsData.length;
       setAppointments(appointmentsData);
       setIsLoading(false);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [isLoading, toast]);
 
   const updateStatus = async (id: string, newStatus: string) => {
     try {
@@ -91,6 +103,13 @@ export default function AdminDashboard() {
     }
   };
 
+  const isNew = (createdAt: any) => {
+    if (!createdAt?.seconds) return false;
+    const now = new Date().getTime();
+    const createdTime = createdAt.seconds * 1000;
+    return (now - createdTime) < 24 * 60 * 60 * 1000; // Within 24 hours
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "Confirmed":
@@ -105,9 +124,15 @@ export default function AdminDashboard() {
   return (
     <div className="py-10 bg-background min-h-screen">
       <div className="container mx-auto px-4">
-        <header className="mb-10">
-          <h1 className="text-4xl font-headline font-bold text-primary mb-2">Admin Dashboard</h1>
-          <p className="text-muted-foreground">Manage patient appointments and review details.</p>
+        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-headline font-bold text-primary mb-2">Admin Dashboard</h1>
+            <p className="text-muted-foreground">Manage patient appointments and review details.</p>
+          </div>
+          <div className="flex items-center gap-2 bg-primary/10 px-4 py-2 rounded-full text-primary font-semibold text-sm">
+            <Bell className="w-4 h-4" />
+            <span>{appointments.filter(a => a.status === "Pending").length} Pending Requests</span>
+          </div>
         </header>
 
         <Card className="shadow-xl border-none">
@@ -142,7 +167,12 @@ export default function AdminDashboard() {
                     {appointments.map((appointment) => (
                       <TableRow key={appointment.id}>
                         <TableCell className="font-medium">
-                          {appointment.firstName} {appointment.lastName}
+                          <div className="flex items-center gap-2">
+                            {appointment.firstName} {appointment.lastName}
+                            {isNew(appointment.createdAt) && (
+                              <Badge variant="outline" className="text-[10px] h-4 px-1 bg-blue-50 text-blue-600 border-blue-200 uppercase font-bold">New</Badge>
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-col gap-1 text-xs">
