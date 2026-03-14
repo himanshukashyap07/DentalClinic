@@ -1,0 +1,44 @@
+{
+  "rules": {
+    "firestore": {
+      "rules": "firestore.rules"
+    }
+  },
+  "schema": {
+    "firestore": {
+      "collections": {
+        "appointments": {
+          "fields": {
+            "firstName": {
+              "type": "string"
+            },
+            "lastName": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "phone": {
+              "type": "string"
+            },
+            "service": {
+              "type": "string"
+            },
+            "date": {
+              "type": "timestamp"
+            },
+            "notes": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "createdAt": {
+              "type": "timestamp"
+            }
+          }
+        }
+      }
+    }
+  }
+}

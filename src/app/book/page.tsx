@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -14,26 +13,60 @@ import { format } from "date-fns";
 import { CalendarIcon, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { db } from "@/lib/firebase";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 export default function BookPage() {
   const { toast } = useToast();
   const [date, setDate] = useState<Date>();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [service, setService] = useState<string>("");
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!date) {
+      toast({
+        title: "Date Required",
+        description: "Please select a preferred date for your appointment.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
+    const formData = new FormData(e.currentTarget);
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    setIsSubmitting(false);
-    toast({
-      title: "Request Sent!",
-      description: "We've received your appointment request and will contact you shortly to confirm.",
-    });
-    (e.target as HTMLFormElement).reset();
-    setDate(undefined);
+    try {
+      await addDoc(collection(db, "appointments"), {
+        firstName: formData.get("firstName"),
+        lastName: formData.get("lastName"),
+        email: formData.get("email"),
+        phone: formData.get("phone"),
+        service: service,
+        date: date,
+        notes: formData.get("notes"),
+        status: "Pending",
+        createdAt: serverTimestamp(),
+      });
+
+      toast({
+        title: "Request Sent!",
+        description: "We've received your appointment request and will contact you shortly to confirm.",
+      });
+      
+      e.currentTarget.reset();
+      setDate(undefined);
+      setService("");
+    } catch (error) {
+      console.error("Error adding document: ", error);
+      toast({
+        title: "Submission Error",
+        description: "Something went wrong. Please try again later.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -51,29 +84,29 @@ export default function BookPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="firstName">First Name</Label>
-                  <Input id="firstName" placeholder="John" required />
+                  <Input name="firstName" id="firstName" placeholder="John" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="lastName">Last Name</Label>
-                  <Input id="lastName" placeholder="Doe" required />
+                  <Input name="lastName" id="lastName" placeholder="Doe" required />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="email">Email Address</Label>
-                  <Input id="email" type="email" placeholder="john@example.com" required />
+                  <Input name="email" id="email" type="email" placeholder="john@example.com" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="phone">Phone Number</Label>
-                  <Input id="phone" type="tel" placeholder="(555) 000-0000" required />
+                  <Input name="phone" id="phone" type="tel" placeholder="(555) 000-0000" required />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label>Preferred Service</Label>
-                  <Select required>
+                  <Select onValueChange={setService} value={service} required>
                     <SelectTrigger>
                       <SelectValue placeholder="Select a service" />
                     </SelectTrigger>
@@ -117,6 +150,7 @@ export default function BookPage() {
               <div className="space-y-2">
                 <Label htmlFor="notes">Additional Information (Optional)</Label>
                 <Textarea 
+                  name="notes"
                   id="notes" 
                   placeholder="Tell us about any symptoms or specific concerns..." 
                   className="min-h-[120px]"

@@ -1,10 +1,9 @@
-
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Stethoscope, Menu, X } from "lucide-react";
+import { Stethoscope, Menu, X, LayoutDashboard } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +42,15 @@ export function Navbar() {
               {link.name}
             </Link>
           ))}
+          <Link
+            href="/admin"
+            className={cn(
+              "text-sm font-medium flex items-center gap-1 transition-colors hover:text-primary",
+              pathname === "/admin" ? "text-primary" : "text-muted-foreground"
+            )}
+          >
+            <LayoutDashboard className="w-4 h-4" /> Admin
+          </Link>
           <Button asChild className="bg-accent hover:bg-accent/90">
             <Link href="/book">Book Appointment</Link>
           </Button>
@@ -73,6 +81,16 @@ export function Navbar() {
               {link.name}
             </Link>
           ))}
+          <Link
+            href="/admin"
+            onClick={() => setIsOpen(false)}
+            className={cn(
+              "text-sm font-medium flex items-center gap-1 transition-colors hover:text-primary",
+              pathname === "/admin" ? "text-primary" : "text-muted-foreground"
+            )}
+          >
+            <LayoutDashboard className="w-4 h-4" /> Admin
+          </Link>
           <Button asChild className="bg-accent hover:bg-accent/90 w-full" onClick={() => setIsOpen(false)}>
             <Link href="/book">Book Appointment</Link>
           </Button>
